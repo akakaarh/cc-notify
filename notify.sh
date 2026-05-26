@@ -1,6 +1,9 @@
 #!/bin/bash
 # Claude Code notification hook - Windows Toast via BurntToast
-# Supports multiple events with "Jump to Terminal" button
+# Click notification to jump to terminal window
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PS_SCRIPT="$SCRIPT_DIR/send-notification.ps1"
 
 # Read full JSON from stdin
 json=$(cat)
@@ -32,8 +35,6 @@ esac
 msg="${msg//\'/\'\'}"
 title="${title//\'/\'\'}"
 
-# Send Toast notification with "Jump to Terminal" button
-powershell.exe -Command "
-  \$btn = New-BTButton -Content '跳转到终端' -Argument 'cc-notify://focus';
-  New-BurntToastNotification -Text '$title', '$msg' -Button \$btn
-" 2>/dev/null
+# Launch notification as background process (Windows Forms, auto-closes)
+PS_SCRIPT_WIN=$(cygpath -m "$PS_SCRIPT")
+powershell.exe -Command "Start-Process powershell -ArgumentList '-ExecutionPolicy Bypass -File \"$PS_SCRIPT_WIN\" -Title \"$title\" -Message \"$msg\"' -WindowStyle Hidden" 2>/dev/null

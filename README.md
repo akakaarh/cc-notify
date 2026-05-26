@@ -1,23 +1,18 @@
 # cc-notify
 
-Claude Code Windows Toast 通知。利用 Claude Code 的 hook 事件系统 + BurntToast 模块，弹出桌面通知并支持点击跳转到终端窗口。
+Claude Code Windows 桌面通知。利用 Claude Code 的 hook 事件系统，弹出通知并支持点击跳转到终端窗口。
 
 ## 功能
 
 - 多事件通知：任务完成、API 错误、工具失败、需要授权
-- 点击通知按钮跳转到终端窗口
-- 自定义协议 `cc-notify://` 实现窗口置顶
+- 点击通知跳转到 Tabby 终端窗口
+- 右下角弹窗，8 秒自动消失
+- 深色主题，无边框样式
 
 ## 前置依赖
 
-- [BurntToast](https://github.com/Windos/BurntToast) PowerShell 模块
+- [BurntToast](https://github.com/Windos/BurntToast) PowerShell 模块（可选，当前使用 Windows Forms）
 - Node.js（Claude Code 自带）
-
-安装 BurntToast：
-
-```powershell
-Install-Module -Name BurntToast -Force -Scope CurrentUser
-```
 
 ## 安装
 
@@ -36,11 +31,7 @@ bash uninstall.sh
 ## 测试
 
 ```bash
-# 测试通知（带跳转按钮）
 echo '{"message":"测试通知","hook_event_name":"Stop"}' | ~/.claude/notify.sh
-
-# 测试终端窗口跳转
-powershell.exe -ExecutionPolicy Bypass -File ~/.claude/focus.ps1
 ```
 
 ## 通知事件
@@ -55,7 +46,8 @@ powershell.exe -ExecutionPolicy Bypass -File ~/.claude/focus.ps1
 
 ## 工作原理
 
-1. Claude Code 触发 hook 事件时，通过 stdin 传入 JSON（包含 `hook_event_name`、`message`、`session_id` 等）
-2. `notify.sh` 提取事件类型和消息，调用 BurntToast 发送 Toast 弹窗，附带"跳转到终端"按钮
-3. 点击按钮触发 `cc-notify://focus` 协议，Windows 调用 `focus.ps1`
-4. `focus.ps1` 用 `user32.dll` 的 `SetForegroundWindow` 找到并置顶终端窗口
+1. Claude Code 触发 hook 事件，通过 stdin 传入 JSON
+2. `notify.sh` 提取事件类型和消息，启动后台 PowerShell 进程
+3. PowerShell 创建 Windows Forms 弹窗（右下角、无边框、深色主题）
+4. 点击弹窗后，通过 `user32.dll` 的 `SetForegroundWindow` 置顶 Tabby 终端
+5. 弹窗 8 秒后自动消失

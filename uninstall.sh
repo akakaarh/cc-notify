@@ -1,40 +1,20 @@
 #!/bin/bash
-# Uninstall cc-notify: remove scripts, unregister protocol, remove hooks
+# Uninstall cc-notify: remove scripts and hooks from settings.json
 
 set -e
 
 CLAUDE_DIR="$HOME/.claude"
-NOTIFY_TARGET="$CLAUDE_DIR/notify.sh"
-FOCUS_TARGET="$CLAUDE_DIR/focus.ps1"
 SETTINGS="$CLAUDE_DIR/settings.json"
 SETTINGS_WIN=$(cygpath -m "$SETTINGS")
 
-# Remove notify.sh
-if [ -f "$NOTIFY_TARGET" ]; then
-  rm "$NOTIFY_TARGET"
-  echo "Removed $NOTIFY_TARGET"
-else
-  echo "$NOTIFY_TARGET not found"
-fi
-
-# Remove focus.ps1
-if [ -f "$FOCUS_TARGET" ]; then
-  rm "$FOCUS_TARGET"
-  echo "Removed $FOCUS_TARGET"
-else
-  echo "$FOCUS_TARGET not found"
-fi
-
-# Unregister cc-notify:// protocol from Windows registry
-powershell.exe -Command "
-  \$regPath = 'HKCU:\Software\Classes\cc-notify';
-  if (Test-Path \$regPath) {
-    Remove-Item -Path \$regPath -Recurse -Force;
-    Write-Host 'Unregistered cc-notify:// protocol'
-  } else {
-    Write-Host 'cc-notify:// protocol not found in registry'
-  }
-"
+# Remove scripts
+for f in notify.sh send-notification.ps1 focus.ps1; do
+  target="$CLAUDE_DIR/$f"
+  if [ -f "$target" ]; then
+    rm "$target"
+    echo "Removed $target"
+  fi
+done
 
 # Remove hooks from settings.json
 if [ -f "$SETTINGS" ] && grep -q '"hooks"' "$SETTINGS"; then
@@ -48,5 +28,14 @@ if [ -f "$SETTINGS" ] && grep -q '"hooks"' "$SETTINGS"; then
 else
   echo "No hooks found in settings.json"
 fi
+
+# Unregister cc-notify:// protocol if it exists
+powershell.exe -Command "
+  \$regPath = 'HKCU:\Software\Classes\cc-notify';
+  if (Test-Path \$regPath) {
+    Remove-Item -Path \$regPath -Recurse -Force;
+    Write-Host 'Unregistered cc-notify:// protocol'
+  }
+" 2>/dev/null
 
 echo "Done. Restart Claude Code to deactivate notifications."
